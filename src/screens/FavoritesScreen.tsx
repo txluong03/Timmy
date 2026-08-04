@@ -69,9 +69,19 @@ export default function FavoritesScreen({ navigation }: Props) {
       ) : null}
 
       {!favorites?.length ? (
-        <EmptyState title="Chưa có món yêu thích" subtitle="Vào chi tiết món và bấm biểu tượng trái tim để lưu món bạn thích nhé!" />
+        <EmptyState
+          title="Chưa có món yêu thích"
+          subtitle="Vào chi tiết món và bấm biểu tượng trái tim để lưu món bạn thích nhé!"
+          ctaLabel="Khám phá ngay"
+          onPressCta={() => navigation.navigate('CustomerTabs', { screen: 'Home' })}
+        />
       ) : !filtered.length ? (
-        <EmptyState title="Không có món nào" subtitle="Danh mục này chưa có món yêu thích nào cả" />
+        <EmptyState
+          title="Không có món nào"
+          subtitle="Danh mục này chưa có món yêu thích nào cả"
+          ctaLabel="Xem tất cả yêu thích"
+          onPressCta={() => setActiveCategoryId(null)}
+        />
       ) : (
         <ScrollView contentContainerStyle={{ padding: 20, paddingTop: 8 }}>
           <View className="flex-row flex-wrap justify-between" style={{ rowGap: GRID_GUTTER }}>

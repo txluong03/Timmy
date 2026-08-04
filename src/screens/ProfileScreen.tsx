@@ -1,9 +1,9 @@
-import React, { useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import { ActivityIndicator, Alert, Image, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
 import { MaterialIcons } from '@expo/vector-icons';
-import { useNavigation } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { CustomerTabParamList, RootStackParamList } from '@/navigation/RootNavigator';
 import { useAuthStore } from '@/store/useAuthStore';
@@ -38,8 +38,14 @@ export default function ProfileScreen() {
   const updateProfile = useAuthStore((s) => s.updateProfile);
   const { data: favorites } = useFavorites();
   const { data: config } = useAppConfig();
-  const { data: wallet } = useWallet();
+  const { data: wallet, refetch: refetchWallet } = useWallet();
   const [pickingAvatar, setPickingAvatar] = useState(false);
+
+  useFocusEffect(
+    useCallback(() => {
+      refetchWallet();
+    }, [refetchWallet]),
+  );
 
   const handlePickAvatar = async () => {
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -86,8 +92,8 @@ export default function ProfileScreen() {
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['top']}>
       <View className="px-container-margin py-base flex-row items-center justify-between bg-surface-container-low">
-        <View style={{ width: 40, height: 40 }} className="rounded-full overflow-hidden border-2 border-primary-container">
-          <Image source={TIMMY_LOGO} style={{ width: 40, height: 40 }} resizeMode="cover" />
+        <View style={{ width: 40, height: 40 }} className="rounded-full overflow-hidden border-2 border-primary-container bg-surface-container items-center justify-center">
+          <Image source={TIMMY_LOGO} style={{ width: 32, height: 32 }} resizeMode="contain" />
         </View>
         <Text className="font-headline-lg-mobile text-[20px] text-primary text-center flex-1 mx-4">Tăm Cay Timmy</Text>
         <Pressable className="w-10 h-10 rounded-full bg-surface-container items-center justify-center" onPress={() => navigation.navigate('Cart')}>

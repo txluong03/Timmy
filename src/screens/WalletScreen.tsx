@@ -1,7 +1,8 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Image, Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
+import { useFocusEffect } from '@react-navigation/native';
 import { StackScreenProps } from '@react-navigation/stack';
 import { RootStackParamList } from '@/navigation/RootNavigator';
 import { useWallet, useCreateTopupRequest, useCheckTopupRequest } from '@/hooks/useWallet';
@@ -100,10 +101,16 @@ function TopupQrModal({ request, onClose }: { request: TopupRequest; onClose: ()
 }
 
 export default function WalletScreen({ navigation }: Props) {
-  const { data: wallet } = useWallet();
+  const { data: wallet, refetch: refetchWallet } = useWallet();
   const createTopup = useCreateTopupRequest();
   const [customAmount, setCustomAmount] = useState('');
   const [pendingTopup, setPendingTopup] = useState<TopupRequest | null>(null);
+
+  useFocusEffect(
+    useCallback(() => {
+      refetchWallet();
+    }, [refetchWallet]),
+  );
 
   const handleTopUp = async (amount: number) => {
     if (!amount || amount <= 0) {
@@ -151,9 +158,9 @@ export default function WalletScreen({ navigation }: Props) {
               </Pressable>
             ))}
           </View>
-          <View className="flex-row gap-sm mt-xs">
+          <View className="gap-sm mt-xs">
             <TextInput
-              className="flex-1 rounded-xl bg-surface-container-highest px-sm py-3 font-body-sm text-body-sm text-on-surface"
+              className="w-full rounded-xl bg-surface-container-highest px-sm py-3 font-body-sm text-body-sm text-on-surface"
               placeholder="Số tiền khác..."
               placeholderTextColor={colors.outline}
               keyboardType="number-pad"
@@ -194,7 +201,15 @@ export default function WalletScreen({ navigation }: Props) {
         </View>
       </ScrollView>
 
-      {pendingTopup ? <TopupQrModal request={pendingTopup} onClose={() => setPendingTopup(null)} /> : null}
+      {pendingTopup ? (
+        <TopupQrModal
+          request={pendingTopup}
+          onClose={() => {
+            setPendingTopup(null);
+            refetchWallet();
+          }}
+        />
+      ) : null}
     </SafeAreaView>
   );
 }

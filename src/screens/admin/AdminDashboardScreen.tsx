@@ -31,8 +31,8 @@ export default function AdminDashboardScreen() {
     <SafeAreaView className="flex-1 bg-background" edges={['top']}>
       <View className="px-container-margin py-base flex-row items-center justify-between bg-surface">
         <View className="flex-row items-center gap-sm">
-          <View style={{ width: 40, height: 40 }} className="rounded-full overflow-hidden border-2 border-surface">
-            <Image source={TIMMY_LOGO} style={{ width: 40, height: 40 }} resizeMode="cover" />
+          <View style={{ width: 40, height: 40 }} className="rounded-full overflow-hidden border-2 border-surface bg-surface-container items-center justify-center">
+            <Image source={TIMMY_LOGO} style={{ width: 32, height: 32 }} resizeMode="contain" />
           </View>
           <Text className="font-headline-lg-mobile text-[20px] text-primary">Tăm Cay Timmy</Text>
         </View>

@@ -57,7 +57,7 @@ export default function AdminMenuScreen() {
     <SafeAreaView className="flex-1 bg-background" edges={['top']}>
       <View className="px-container-margin py-base flex-row items-center gap-sm bg-surface-container-low">
         <View style={{ width: 40, height: 40 }} className="rounded-full bg-surface-container-high items-center justify-center overflow-hidden">
-          <Image source={TIMMY_LOGO} style={{ width: 40, height: 40 }} resizeMode="cover" />
+          <Image source={TIMMY_LOGO} style={{ width: 32, height: 32 }} resizeMode="contain" />
         </View>
         <Text className="font-headline-lg-mobile text-[20px] text-primary flex-1">Tăm Cay Timmy</Text>
       </View>

@@ -5,8 +5,12 @@ import { getAccessToken, getRefreshToken, saveTokens, clearTokens } from '@/util
  * Địa chỉ backend thật (Node.js + Express + PostgreSQL, xem thư mục server/).
  * Dùng IP LAN (không phải localhost) để điện thoại thật qua Expo Go truy cập được máy chạy backend.
  * Đổi lại IP này nếu máy chạy backend đổi mạng/IP — xem hướng dẫn ở README.md.
+ *
+ * TẠM THỜI: đang trỏ qua cloudflared quick tunnel (https://athletics-quad-household-rebates.trycloudflare.com)
+ * để test qua `expo start --tunnel` khi điện thoại khác wifi với máy chạy backend. Link này đổi mỗi lần
+ * chạy lại cloudflared — đổi lại thành dòng LAN IP phía trên khi hết cần test qua tunnel.
  */
-export const API_BASE_URL = 'http://192.168.0.30:4001/api/v1';
+export const API_BASE_URL = 'https://athletics-quad-household-rebates.trycloudflare.com/api/v1';
 
 export const api = axios.create({
   baseURL: API_BASE_URL,

@@ -90,7 +90,12 @@ export default function MembershipScreen({ navigation }: Props) {
         <View>
           <Text className="font-title-md text-title-md text-on-surface mb-sm">Lịch sử điểm thưởng</Text>
           {!loyalty?.transactions.length ? (
-            <EmptyState title="Chưa có lịch sử điểm" subtitle="Hoàn tất đơn hàng đầu tiên để bắt đầu tích điểm nhé!" />
+            <EmptyState
+              title="Chưa có lịch sử điểm"
+              subtitle="Hoàn tất đơn hàng đầu tiên để bắt đầu tích điểm nhé!"
+              ctaLabel="Khám phá ngay"
+              onPressCta={() => navigation.navigate('CustomerTabs', { screen: 'Home' })}
+            />
           ) : (
             <View className="gap-sm">
               {loyalty.transactions.map((tx) => (

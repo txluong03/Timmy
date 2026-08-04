@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
-import { RootStackParamList } from '@/navigation/RootNavigator';
+import { CustomerTabParamList, RootStackParamList } from '@/navigation/RootNavigator';
 import { useMyOrders, useReorder } from '@/hooks/useOrders';
 import { ClayCard } from '@/components/common/ClayCard';
 import { EmptyState } from '@/components/common/EmptyState';
@@ -12,7 +12,7 @@ import { FormattedPrice } from '@/components/common/FormattedPrice';
 import { OrderStatus } from '@/types';
 import { colors } from '@/constants/theme';
 
-type Nav = StackNavigationProp<RootStackParamList>;
+type Nav = StackNavigationProp<RootStackParamList & CustomerTabParamList>;
 
 const STATUS_LABEL: Record<OrderStatus, string> = {
   pending: 'Đã tiếp nhận',
@@ -47,7 +47,12 @@ export default function OrdersListScreen() {
       </View>
 
       {!orders?.length ? (
-        <EmptyState title="Chưa có đơn hàng nào" subtitle="Đặt món đầu tiên cùng Timmy thôi nào!" />
+        <EmptyState
+          title="Chưa có đơn hàng nào"
+          subtitle="Đặt món đầu tiên cùng Timmy thôi nào!"
+          ctaLabel="Khám phá ngay"
+          onPressCta={() => navigation.navigate('Home')}
+        />
       ) : (
         <ScrollView contentContainerStyle={{ padding: 20, gap: 12 }}>
           {orders.map((order) => (

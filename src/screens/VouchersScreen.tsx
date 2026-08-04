@@ -70,7 +70,12 @@ export default function VouchersScreen({ navigation }: Props) {
         <View>
           <Text className="font-title-md text-title-md text-on-surface mb-sm">Tất cả ưu đãi</Text>
           {!vouchers?.length ? (
-            <EmptyState title="Chưa có ưu đãi nào" subtitle="Timmy sẽ sớm có ưu đãi mới, quay lại sau nhé!" />
+            <EmptyState
+              title="Chưa có ưu đãi nào"
+              subtitle="Timmy sẽ sớm có ưu đãi mới, quay lại sau nhé!"
+              ctaLabel="Khám phá ngay"
+              onPressCta={() => navigation.navigate('CustomerTabs', { screen: 'Home' })}
+            />
           ) : (
             <View className="gap-sm">
               {vouchers.map((voucher) => (

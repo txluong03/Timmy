@@ -96,7 +96,12 @@ export default function CartScreen({ navigation }: Props) {
       </View>
 
       {!items?.length ? (
-        <EmptyState title="Giỏ hàng đang trống" subtitle="Giỏ hàng đang trống, ghé chọn vài món cùng Timmy nào" />
+        <EmptyState
+          title="Giỏ hàng đang trống"
+          subtitle="Giỏ hàng đang trống, ghé chọn vài món cùng Timmy nào"
+          ctaLabel="Khám phá ngay"
+          onPressCta={() => navigation.navigate('CustomerTabs', { screen: 'Home' })}
+        />
       ) : (
         <ScrollView contentContainerStyle={{ padding: 20, gap: 16 }}>
           <Text className="font-title-md text-title-md text-on-surface">Giỏ hàng của bạn</Text>

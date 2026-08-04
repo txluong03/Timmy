@@ -48,7 +48,7 @@ export default function HomeScreen() {
       <View className="px-container-margin py-base flex-row items-center justify-between bg-surface-container-low rounded-b-lg" style={{ shadowColor: 'rgba(74,52,42,1)', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.1, shadowRadius: 12, elevation: 4 }}>
         <View className="flex-row items-center gap-sm">
           <View style={{ width: 40, height: 40 }} className="rounded-full overflow-hidden border-2 border-primary-container bg-inverse-on-surface items-center justify-center">
-            <Image source={TIMMY_LOGO} style={{ width: 40, height: 40 }} resizeMode="cover" />
+            <Image source={TIMMY_LOGO} style={{ width: 32, height: 32 }} resizeMode="contain" />
           </View>
           <Text className="font-headline-lg-mobile text-[22px] text-primary font-extrabold">Tăm Cay Timmy</Text>
         </View>

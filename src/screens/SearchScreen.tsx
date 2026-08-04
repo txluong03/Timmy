@@ -48,7 +48,12 @@ export default function SearchScreen() {
       </View>
 
       {showEmptyState ? (
-        <EmptyState title="Timmy chưa thấy món này" subtitle="Thử từ khóa khác nha, biết đâu có món ngon bất ngờ!" />
+        <EmptyState
+          title="Timmy chưa thấy món này"
+          subtitle="Thử từ khóa khác nha, biết đâu có món ngon bất ngờ!"
+          ctaLabel="Khám phá ngay"
+          onPressCta={() => setQuery('')}
+        />
       ) : query.length > 1 && results?.length ? (
         <ScrollView contentContainerStyle={{ padding: 20, gap: 12 }}>
           {results.map((product) => (

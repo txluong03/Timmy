@@ -1,0 +1,559 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ---------------------------------------------------------------------------
+// User — 1 tài khoản admin duy nhất (role=admin), còn lại là khách hàng (role=customer),
+// theo đúng "Vai trò người dùng" ở cautruc.txt mục 3.
+// ---------------------------------------------------------------------------
+enum UserRole {
+  admin
+  customer
+}
+
+enum MemberTier {
+  bronze
+  silver
+  gold
+}
+
+model User {
+  id            String     @id @default(uuid())
+  phone         String     @unique
+  email         String?    @unique
+  passwordHash  String     @map("password_hash")
+  fullName      String     @map("full_name")
+  avatarUrl     String?    @map("avatar_url")
+  role          UserRole   @default(customer)
+  points        Int        @default(0)
+  memberTier    MemberTier @default(bronze) @map("member_tier")
+  walletBalance Decimal    @default(0) @map("wallet_balance") @db.Decimal(12, 2)
+  /// Expo Push Token của thiết bị đang đăng nhập gần nhất — dùng để gửi push notification thật
+  /// qua Expo Push Service khi có đơn hàng/thông báo mới.
+  pushToken     String?    @map("push_token")
+  /// ID tài khoản Google/Facebook đã liên kết — dùng làm định danh chính khi đăng nhập mạng xã
+  /// hội (email có thể trống với Facebook nếu người dùng không cấp quyền chia sẻ email).
+  googleId      String?    @unique @map("google_id")
+  facebookId    String?    @unique @map("facebook_id")
+  referralCode  String     @unique @map("referral_code")
+  referredById  String?    @map("referred_by_id")
+  referredBy    User?      @relation("Referral", fields: [referredById], references: [id])
+  referrals     User[]     @relation("Referral")
+  createdAt     DateTime   @default(now()) @map("created_at")
+  updatedAt     DateTime   @updatedAt @map("updated_at")
+
+  addresses        Address[]
+  cartItems        CartItem[]
+  orders            Order[]
+  userVouchers      UserVoucher[]
+  reviews           Review[]
+  notifications     Notification[]
+  loyaltyTxs        LoyaltyTransaction[]
+  refreshTokens     RefreshToken[]
+  favorites         Favorite[]
+  supportTickets    SupportTicket[]
+  walletTxs         WalletTransaction[]
+  walletTopupReqs   WalletTopupRequest[]
+
+  @@map("users")
+}
+
+// ---------------------------------------------------------------------------
+// Ví Timmy — số dư nội bộ trong app, nạp tiền (demo, chưa nối cổng thanh toán thật) và dùng để
+// thanh toán đơn hàng (paymentMethod = wallet). Mỗi thay đổi số dư đều ghi lại 1 dòng lịch sử.
+// ---------------------------------------------------------------------------
+enum WalletTransactionType {
+  topup
+  payment
+  refund
+}
+
+model WalletTransaction {
+  id        String                @id @default(uuid())
+  userId    String                @map("user_id")
+  user      User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  amount    Decimal               @db.Decimal(12, 2)
+  type      WalletTransactionType
+  orderId   String?               @map("order_id")
+  note      String?
+  createdAt DateTime              @default(now()) @map("created_at")
+
+  @@index([userId])
+  @@map("wallet_transactions")
+}
+
+// ---------------------------------------------------------------------------
+// Mã OTP — gửi thật qua email (Gmail SMTP), băm trước khi lưu, hết hạn sau 5 phút, giới hạn số
+// lần thử sai để chống dò mã. `phone` null nghĩa là OTP xác thực email lúc đăng ký (chưa có số
+// điện thoại), khác với OTP đăng nhập theo số điện thoại (`phone` có giá trị).
+// ---------------------------------------------------------------------------
+model OtpCode {
+  id        String   @id @default(uuid())
+  phone     String?
+  email     String
+  codeHash  String   @map("code_hash")
+  attempts  Int      @default(0)
+  consumed  Boolean  @default(false)
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([phone])
+  @@index([email])
+  @@map("otp_codes")
+}
+
+// ---------------------------------------------------------------------------
+// Yêu cầu nạp Ví Timmy qua SePay — sinh mã QR chuyển khoản ngân hàng thật (VietQR), đối soát
+// bằng nội dung chuyển khoản (code) qua SePay API khi khách bấm kiểm tra hoặc qua webhook.
+// ---------------------------------------------------------------------------
+enum WalletTopupStatus {
+  pending
+  completed
+  expired
+}
+
+model WalletTopupRequest {
+  id         String            @id @default(uuid())
+  userId     String            @map("user_id")
+  user       User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  amount     Decimal           @db.Decimal(12, 2)
+  code       String            @unique
+  status     WalletTopupStatus @default(pending)
+  sepayTxnId String?           @map("sepay_txn_id")
+  expiresAt  DateTime          @map("expires_at")
+  createdAt  DateTime          @default(now()) @map("created_at")
+
+  @@index([userId])
+  @@map("wallet_topup_requests")
+}
+
+model RefreshToken {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String   @map("token_hash")
+  expiresAt DateTime @map("expires_at")
+  revoked   Boolean  @default(false)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("refresh_tokens")
+}
+
+// ---------------------------------------------------------------------------
+// Sổ địa chỉ giao hàng
+// ---------------------------------------------------------------------------
+model Address {
+  id            String   @id @default(uuid())
+  userId        String   @map("user_id")
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  label         String
+  recipientName String   @map("recipient_name")
+  phone         String
+  addressLine   String   @map("address_line")
+  note          String?
+  lat           Decimal? @db.Decimal(9, 6)
+  lng           Decimal? @db.Decimal(9, 6)
+  isDefault     Boolean  @default(false) @map("is_default")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  orders Order[]
+
+  @@map("addresses")
+}
+
+// ---------------------------------------------------------------------------
+// Thực đơn — Category / Product / ProductVariant (size) / ProductTopping
+// ---------------------------------------------------------------------------
+model Category {
+  id        String   @id @default(uuid())
+  name      String
+  icon      String
+  sortOrder Int      @default(0) @map("sort_order")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  products Product[]
+
+  @@map("categories")
+}
+
+enum ProductTag {
+  none
+  bestseller
+  new
+  spicy
+  cold
+}
+
+model Product {
+  id          String     @id @default(uuid())
+  categoryId  String     @map("category_id")
+  category    Category   @relation(fields: [categoryId], references: [id])
+  name        String
+  description String?
+  imageUrl    String     @map("image_url")
+  basePrice   Decimal    @map("base_price") @db.Decimal(12, 2)
+  tag         ProductTag @default(none)
+  isAvailable Boolean    @default(true) @map("is_available")
+  /// Tồn kho — null nghĩa là không giới hạn (đồ uống pha chế tại chỗ), số nguyên là số lượng còn lại
+  /// (món chế biến sẵn theo lô), trừ dần khi có đơn hàng mới, admin có thể nhập thêm hàng.
+  stock       Int?
+  createdAt   DateTime   @default(now()) @map("created_at")
+  updatedAt   DateTime   @updatedAt @map("updated_at")
+
+  variants  ProductVariant[]
+  toppings  ProductTopping[]
+  images    ProductImage[]
+  cartItems CartItem[]
+  orderItems OrderItem[]
+  reviews   Review[]
+  favorites Favorite[]
+
+  @@map("products")
+}
+
+// ---------------------------------------------------------------------------
+// Thư viện ảnh sản phẩm — mỗi món có thể có nhiều ảnh (imageUrl trên Product vẫn là ảnh đại diện chính)
+// ---------------------------------------------------------------------------
+model ProductImage {
+  id        String   @id @default(uuid())
+  productId String   @map("product_id")
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  imageUrl  String   @map("image_url")
+  sortOrder Int      @default(0) @map("sort_order")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("product_images")
+}
+
+// ---------------------------------------------------------------------------
+// Yêu thích / Wishlist
+// ---------------------------------------------------------------------------
+model Favorite {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productId String   @map("product_id")
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@unique([userId, productId])
+  @@map("favorites")
+}
+
+model ProductVariant {
+  id         String  @id @default(uuid())
+  productId  String  @map("product_id")
+  product    Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  name       String
+  priceDelta Decimal @default(0) @map("price_delta") @db.Decimal(12, 2)
+  isDefault  Boolean @default(false) @map("is_default")
+
+  @@map("product_variants")
+}
+
+model ProductTopping {
+  id        String  @id @default(uuid())
+  productId String  @map("product_id")
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  name      String
+  price     Decimal @default(0) @db.Decimal(12, 2)
+
+  @@map("product_toppings")
+}
+
+// ---------------------------------------------------------------------------
+// Giỏ hàng — lưu theo user để đồng bộ nhiều thiết bị
+// ---------------------------------------------------------------------------
+model CartItem {
+  id         String   @id @default(uuid())
+  userId     String   @map("user_id")
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productId  String   @map("product_id")
+  product    Product  @relation(fields: [productId], references: [id])
+  variantName String? @map("variant_name")
+  toppingNames String[] @default([]) @map("topping_names")
+  quantity   Int      @default(1)
+  note       String?
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@map("cart_items")
+}
+
+// ---------------------------------------------------------------------------
+// Đơn hàng
+// ---------------------------------------------------------------------------
+enum DeliveryMethod {
+  delivery
+  pickup
+}
+
+enum PaymentMethod {
+  cash
+  ewallet
+  card
+  wallet
+}
+
+enum OrderStatus {
+  pending
+  preparing
+  delivering
+  completed
+  cancelled
+}
+
+model Order {
+  id             String         @id @default(uuid())
+  code           String         @unique
+  userId         String         @map("user_id")
+  user           User           @relation(fields: [userId], references: [id])
+  addressId      String?        @map("address_id")
+  address        Address?       @relation(fields: [addressId], references: [id])
+  deliveryMethod DeliveryMethod @default(delivery) @map("delivery_method")
+  paymentMethod  PaymentMethod  @default(cash) @map("payment_method")
+  status         OrderStatus    @default(pending)
+  subtotal       Decimal        @db.Decimal(12, 2)
+  discount       Decimal        @default(0) @db.Decimal(12, 2)
+  deliveryFee    Decimal        @default(0) @map("delivery_fee") @db.Decimal(12, 2)
+  deliveryZoneId String?        @map("delivery_zone_id")
+  deliveryZone   DeliveryZone?  @relation(fields: [deliveryZoneId], references: [id])
+  driverId       String?        @map("driver_id")
+  driver         Driver?        @relation(fields: [driverId], references: [id])
+  total          Decimal        @db.Decimal(12, 2)
+  note           String?
+  voucherId      String?        @map("voucher_id")
+  voucher        Voucher?       @relation(fields: [voucherId], references: [id])
+  createdAt      DateTime       @default(now()) @map("created_at")
+  updatedAt      DateTime       @updatedAt @map("updated_at")
+
+  items         OrderItem[]
+  reviews       Review[]
+  loyaltyTxs    LoyaltyTransaction[]
+  statusHistory OrderStatusHistory[]
+
+  @@map("orders")
+}
+
+// ---------------------------------------------------------------------------
+// Lịch sử trạng thái đơn hàng — ghi lại mốc thời gian mỗi lần chuyển trạng thái, phục vụ
+// timeline theo dõi đơn (OrderTrackingScreen) và audit trail phía Admin.
+// ---------------------------------------------------------------------------
+model OrderStatusHistory {
+  id        String      @id @default(uuid())
+  orderId   String      @map("order_id")
+  order     Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  status    OrderStatus
+  note      String?
+  createdAt DateTime    @default(now()) @map("created_at")
+
+  @@index([orderId])
+  @@map("order_status_history")
+}
+
+// ---------------------------------------------------------------------------
+// Tài xế giao hàng — gán vào đơn khi chuyển trạng thái "delivering", hiển thị ở OrderTrackingScreen
+// (thay cho dữ liệu tài xế cứng trong demo HTML).
+// ---------------------------------------------------------------------------
+model Driver {
+  id              String   @id @default(uuid())
+  fullName        String   @map("full_name")
+  phone           String
+  avatarUrl       String?  @map("avatar_url")
+  rating          Decimal  @default(5.0) @db.Decimal(2, 1)
+  totalDeliveries Int      @default(0) @map("total_deliveries")
+  isActive        Boolean  @default(true) @map("is_active")
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  orders Order[]
+
+  @@map("drivers")
+}
+
+model OrderItem {
+  id           String  @id @default(uuid())
+  orderId      String  @map("order_id")
+  order        Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId    String  @map("product_id")
+  product      Product @relation(fields: [productId], references: [id])
+  productName  String  @map("product_name")
+  variantName  String? @map("variant_name")
+  toppings     Json?
+  quantity     Int
+  unitPrice    Decimal @map("unit_price") @db.Decimal(12, 2)
+  lineTotal    Decimal @map("line_total") @db.Decimal(12, 2)
+  note         String?
+
+  @@map("order_items")
+}
+
+// ---------------------------------------------------------------------------
+// Khuyến mãi
+// ---------------------------------------------------------------------------
+enum DiscountType {
+  percent
+  amount
+}
+
+model Voucher {
+  id             String       @id @default(uuid())
+  code           String       @unique
+  description    String
+  discountType   DiscountType @map("discount_type")
+  value          Decimal      @db.Decimal(12, 2)
+  minOrderValue  Decimal      @default(0) @map("min_order_value") @db.Decimal(12, 2)
+  startAt        DateTime?    @map("start_at")
+  endAt          DateTime?    @map("end_at")
+  usageLimit     Int?         @map("usage_limit")
+  usedCount      Int          @default(0) @map("used_count")
+  isActive       Boolean      @default(true) @map("is_active")
+  createdAt      DateTime     @default(now()) @map("created_at")
+
+  orders       Order[]
+  userVouchers UserVoucher[]
+
+  @@map("vouchers")
+}
+
+model UserVoucher {
+  id        String    @id @default(uuid())
+  userId    String    @map("user_id")
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  voucherId String    @map("voucher_id")
+  voucher   Voucher   @relation(fields: [voucherId], references: [id], onDelete: Cascade)
+  isUsed    Boolean   @default(false) @map("is_used")
+  savedAt   DateTime  @default(now()) @map("saved_at")
+  usedAt    DateTime? @map("used_at")
+
+  @@unique([userId, voucherId])
+  @@map("user_vouchers")
+}
+
+// ---------------------------------------------------------------------------
+// Đánh giá
+// ---------------------------------------------------------------------------
+model Review {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  orderId   String   @map("order_id")
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId String   @map("product_id")
+  product   Product  @relation(fields: [productId], references: [id])
+  rating    Int
+  comment   String?
+  imageUrl  String?  @map("image_url")
+  isHidden  Boolean  @default(false) @map("is_hidden")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("reviews")
+}
+
+// ---------------------------------------------------------------------------
+// Thông báo
+// ---------------------------------------------------------------------------
+enum NotificationType {
+  order
+  promo
+  system
+  reward
+}
+
+model Notification {
+  id              String           @id @default(uuid())
+  userId          String?          @map("user_id")
+  user            User?            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title           String
+  body            String
+  type            NotificationType
+  isRead          Boolean          @default(false) @map("is_read")
+  relatedEntityId String?          @map("related_entity_id")
+  createdAt       DateTime         @default(now()) @map("created_at")
+
+  @@index([userId, isRead])
+  @@map("notifications")
+}
+
+// ---------------------------------------------------------------------------
+// Tích điểm — Timmy Coins
+// ---------------------------------------------------------------------------
+enum LoyaltyType {
+  earn
+  redeem
+}
+
+model LoyaltyTransaction {
+  id        String      @id @default(uuid())
+  userId    String      @map("user_id")
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  orderId   String?     @map("order_id")
+  order     Order?      @relation(fields: [orderId], references: [id])
+  points    Int
+  type      LoyaltyType
+  note      String?
+  createdAt DateTime    @default(now()) @map("created_at")
+
+  @@map("loyalty_transactions")
+}
+
+// ---------------------------------------------------------------------------
+// Vận hành & cấu hình (Admin)
+// ---------------------------------------------------------------------------
+model Banner {
+  id         String   @id @default(uuid())
+  imageUrl   String   @map("image_url")
+  title      String
+  subtitle   String?
+  linkTarget String?  @map("link_target")
+  sortOrder  Int      @default(0) @map("sort_order")
+  isActive   Boolean  @default(true) @map("is_active")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@map("banners")
+}
+
+model DeliveryZone {
+  id       String  @id @default(uuid())
+  name     String
+  fee      Decimal @db.Decimal(12, 2)
+  isActive Boolean @default(true) @map("is_active")
+
+  orders Order[]
+
+  @@map("delivery_zones")
+}
+
+model AppConfig {
+  id    String @id @default(uuid())
+  key   String @unique
+  value String
+
+  @@map("app_configs")
+}
+
+// ---------------------------------------------------------------------------
+// Hỗ trợ khách hàng — ticket gửi từ SupportScreen, admin xem & phản hồi.
+// ---------------------------------------------------------------------------
+enum SupportTicketStatus {
+  open
+  resolved
+}
+
+model SupportTicket {
+  id        String              @id @default(uuid())
+  userId    String              @map("user_id")
+  user      User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subject   String
+  message   String
+  status    SupportTicketStatus @default(open)
+  response  String?
+  createdAt DateTime            @default(now()) @map("created_at")
+  updatedAt DateTime            @updatedAt @map("updated_at")
+
+  @@index([userId])
+  @@map("support_tickets")
+}

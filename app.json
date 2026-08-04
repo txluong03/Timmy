@@ -1,0 +1,48 @@
+{
+  "expo": {
+    "name": "Tăm Cay Timmy",
+    "slug": "tamcaytimmy",
+    "scheme": "tamcaytimmy",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./src/assets/icon.png",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "resizeMode": "contain",
+      "backgroundColor": "#fff8f5"
+    },
+    "assetBundlePatterns": [
+      "**/*"
+    ],
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.tamcaytimmy.app"
+    },
+    "android": {
+      "package": "com.tamcaytimmy.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#fff8f5"
+      }
+    },
+    "web": {
+      "favicon": "./src/assets/favicon.png"
+    },
+    "plugins": [
+      "expo-secure-store",
+      "expo-font",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Tăm Cay Timmy cần quyền thư viện ảnh để bạn đổi ảnh đại diện."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#FF7A00"
+        }
+      ],
+      "expo-web-browser"
+    ]
+  }
+}
